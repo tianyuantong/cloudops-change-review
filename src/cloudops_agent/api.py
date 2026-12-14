@@ -99,7 +99,7 @@ def create_app(path: Path, predict: Predict | None = None) -> FastAPI:
 
     @app.get("/api/history")
     def history(role: DemoActor) -> dict:
-        return {"recent": ledger.recent(), "head": ledger.verify()}
+        return {"recent": ledger.recent()}
 
     @app.get("/api/guide")
     def guide(

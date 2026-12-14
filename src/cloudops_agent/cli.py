@@ -33,7 +33,7 @@ def demo() -> None:
             print(f"{change.status:12} {change.events[-1].message}")
         if ledger.inventory() != before:
             raise RuntimeError("Rollback changed the starting inventory")
-        print(f"Ledger   {ledger.verify()[:16]} · initial inventory restored")
+        print("Initial inventory restored.")
 
 
 def search(args: argparse.Namespace) -> None:
@@ -56,7 +56,7 @@ def options() -> argparse.ArgumentParser:
     commands.add_parser("demo", help="Approve, verify and roll back a disposable change")
     serve = commands.add_parser("serve", help="Open a local workshop on 127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
-    verify = commands.add_parser("verify", help="Check the event chain against the inventory")
+    verify = commands.add_parser("verify", help="Compare recorded grant owners with the inventory")
     for subcommand in (serve, verify):
         subcommand.add_argument("--db", type=Path, default=DEFAULT_PATH)
     evaluate = commands.add_parser("evaluate", help="Compare four extraction paths")
@@ -83,7 +83,8 @@ def main() -> None:
     if args.command == "verify":
         if not args.db.is_file():
             parser.error("No ledger found. Start the workshop first.")
-        print("Verified", verify_ledger(args.db))
+        verify_ledger(args.db)
+        print("Grant ownership matches the change log.")
         return
     if bool(args.url) != bool(args.model) or (args.url and getattr(args, "recording", None)):
         parser.error("Use --url and --model together, or supply only --recording")

@@ -60,7 +60,7 @@ flowchart LR
 
 - **解析与策略分离。** 规则与模型共用同一份[服务目录](src/cloudops_agent/data/printshop.yaml)。连接方向经确认后，由确定性[策略引擎](src/cloudops_agent/policy.py)统一判断方向、临时冻结与已有放行，模型不直接修改防火墙状态。
 - **串行执行与读回回滚。** [状态账本](src/cloudops_agent/workflow.py)串行化并发写入，下发前按最新状态重算变更计划（过期审批直接失败）；每次写入后做读回校验，一旦发现缺失自动恢复变更前快照。
-- **哈希链审计。** 每条事件记录都嵌入上一条事件的摘要。`cloudops verify` 从事件链重放归属关系并与 SQLite 策略表对账，用于发现不一致的篡改。
+- **规则归属对账。** `cloudops verify` 重放已生效的变更和回滚记录，逐条核对现有规则，区分原有规则和各张工单新增的规则。
 - **按角色隔离的手册检索。** 检索只返回当前角色（`requester` / `reviewer` / `operator`）可见的操作段落并在界面旁标注出处；手册只作提示，不具备直接修改策略的权限。
 
 ## 本地运行
@@ -85,7 +85,7 @@ cloudops serve
 | `desk → proof https` | 两侧规则均已存在，工单直接收敛为 `no_change`。 |
 | `We need stats to collect metrics from press.` | 触发确认护栏；刻意选择 `press → stats` 验证策略拒绝反向访问。 |
 
-`cloudops demo` 使用临时库；Web 界面会把历史写入 `outputs/folio.sqlite`，在同目录运行 `cloudops verify` 可核对哈希链与当前策略表。
+`cloudops demo` 使用临时库；Web 界面会把历史写入 `outputs/folio.sqlite`，在同目录运行 `cloudops verify` 可核对变更日志与当前策略表。
 
 ## 可选神经检索（Qdrant）与本地模型
 
@@ -114,6 +114,6 @@ ruff format --check src scripts tests
 python -m pytest -q
 ```
 
-测试覆盖解析分歧、角色手册可见性、并发审批竞争、模拟写漏回滚、幂等重试、部分回滚与账本哈希校验。
+测试覆盖解析分歧、角色手册可见性、并发审批竞争、模拟写漏回滚、幂等重试、部分回滚与规则归属对账。
 
 > **边界说明：** 本仓库为基于 SQLite 的本地回环模拟器，使用虚构示例拓扑，不含任何云厂商凭据或真实网络设备驱动。

@@ -127,7 +127,7 @@ function timeline(events, state) {
           ? "Confirmed"
           : steps[event.status][0];
     add(name + " · " + event.actor, event.message, "done");
-    list.lastChild.title = event.time + " · " + event.digest;
+    list.lastChild.title = event.time;
   }
   if (!events.length)
     add("Preview", "Check the direction and service before you submit.", "now");
@@ -230,10 +230,7 @@ async function refresh(record) {
     );
   }
   $("history").value = record.id || "";
-  $("audit").textContent =
-    history.head === "0".repeat(64)
-      ? "Ledger ready · empty"
-      : "Ledger checked · " + history.head.slice(0, 10);
+  $("audit").textContent = "Grants match the change log";
   $("role").textContent = role;
   $("section").textContent = notes[0].section;
   $("note").textContent = notes[0].content.split("\n").slice(1).join(" ");

@@ -1,6 +1,5 @@
 """A local change ledger. Each writer gets an isolated SQLite connection and transaction."""
 
-import hashlib
 import json
 import sqlite3
 from collections.abc import Iterator, Set
@@ -24,7 +23,6 @@ TRANSITIONS = {
     "apply": (Role.OPERATOR, "approved", "verified"),
     "rollback": (Role.OPERATOR, "verified", "rolled_back"),
 }
-GENESIS = "0" * 64
 
 
 class Conflict(Exception):
@@ -41,7 +39,6 @@ class Event(BaseModel):
     status: str
     message: str
     time: str
-    digest: str
 
 
 class Change(BaseModel):
@@ -58,14 +55,14 @@ def _inventory(db: sqlite3.Connection) -> dict[str, str]:
 
 
 def _read(db: sqlite3.Connection, change_id: str) -> Change:
-    history = list(
-        db.execute(
-            "SELECT record, digest FROM events WHERE ticket_id = ? ORDER BY seq", (change_id,)
+    records = [
+        json.loads(raw)
+        for (raw,) in db.execute(
+            "SELECT record FROM events WHERE ticket_id = ? ORDER BY seq", (change_id,)
         )
-    )
-    if not history:
+    ]
+    if not records:
         raise KeyError(change_id)
-    records = [dict(json.loads(raw), digest=digest) for raw, digest in history]
     first = records[0]
     events = [Event(**record) for record in records]
     latest = next(record["proposal"] for record in reversed(records) if "proposal" in record)
@@ -79,10 +76,6 @@ def _read(db: sqlite3.Connection, change_id: str) -> Change:
     )
 
 
-def _digest(previous: str, record: str) -> str:
-    return hashlib.sha256((previous + record).encode()).hexdigest()
-
-
 def _append(
     db: sqlite3.Connection,
     change_id: str,
@@ -92,7 +85,6 @@ def _append(
     message: str,
     **extra: object,
 ) -> None:
-    previous = db.execute("SELECT digest FROM events ORDER BY seq DESC LIMIT 1").fetchone()
     record = json.dumps(
         {
             "id": change_id,
@@ -103,28 +95,18 @@ def _append(
             "message": message,
             **extra,
         },
-        sort_keys=True,
         ensure_ascii=False,
     )
-    digest = _digest(previous[0] if previous else GENESIS, record)
-    db.execute(
-        "INSERT INTO events(ticket_id,record,digest) VALUES (?,?,?)", (change_id, record, digest)
-    )
+    db.execute("INSERT INTO events(ticket_id, record) VALUES (?, ?)", (change_id, record))
 
 
-def _audit(db: sqlite3.Connection) -> str:
+def _audit(db: sqlite3.Connection) -> None:
     """Replay the log and compare the recorded owners with the inventory."""
     expected = dict.fromkeys(CATALOG.installed, "baseline")
-    previous = GENESIS
     plans = {}
-    for change_id, raw, digest in db.execute(
-        "SELECT ticket_id,record,digest FROM events ORDER BY seq"
-    ):
-        if _digest(previous, raw) != digest:
-            raise IntegrityError("Event checksum mismatch")
-        previous = digest
+    for change_id, raw in db.execute("SELECT ticket_id, record FROM events ORDER BY seq"):
         event = json.loads(raw)
-        if event["id"] != change_id:
+        if event.get("id") != change_id:
             raise IntegrityError("Event assigned to another ticket")
         if "proposal" in event:
             plans[change_id] = event["proposal"]["additions"]
@@ -135,7 +117,6 @@ def _audit(db: sqlite3.Connection) -> str:
                 del expected[grant]
     if _inventory(db) != expected:
         raise IntegrityError("Inventory differs from the ledger")
-    return previous
 
 
 def _apply(db: sqlite3.Connection, change: Change, simulate_failure: bool) -> None:
@@ -202,11 +183,11 @@ def checked_plan(ticket: str, flow: Flow | None, installed: Set[str]) -> Plan:
     return plan(flow, installed)
 
 
-def verify_ledger(path: Path) -> str:
+def verify_ledger(path: Path) -> None:
     """Open an existing database without initializing or repairing it."""
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db, db:
         db.execute("BEGIN")
-        return _audit(db)
+        _audit(db)
 
 
 class Ledger:
@@ -219,7 +200,7 @@ class Ledger:
             db.execute("BEGIN IMMEDIATE")
             fresh = not db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone()
             db.execute("""CREATE TABLE IF NOT EXISTS events (
-                seq INTEGER PRIMARY KEY, ticket_id TEXT, record TEXT, digest TEXT
+                seq INTEGER PRIMARY KEY, ticket_id TEXT, record TEXT
             )""")
             db.execute("CREATE INDEX IF NOT EXISTS lookup ON events(ticket_id)")
             db.execute(
@@ -240,9 +221,6 @@ class Ledger:
             yield db
             if write:
                 _audit(db)
-
-    def verify(self) -> str:
-        return verify_ledger(self.path)
 
     def inventory(self) -> dict[str, str]:
         with self._session() as db:

@@ -60,7 +60,7 @@ flowchart LR
 
 - **Interpretation.** Both parsers share one [service catalog](src/cloudops_agent/data/printshop.yaml). Once a connection is confirmed, the [policy](src/cloudops_agent/policy.py) checks direction, holds, and installed grants. The model never writes firewall state directly.
 - **Execution.** The [ledger](src/cloudops_agent/workflow.py) serializes writers and recomputes the plan before applying it, so stale approvals fail. After each write, the operator step reads back installed grants and restores the snapshot on any mismatch.
-- **Evidence.** Each event includes the previous event's digest in its checksum. `cloudops verify` reconstructs grant ownership from the chain and compares it with SQLite to flag inconsistent edits.
+- **Grant ownership.** `cloudops verify` replays successful changes and rollbacks, then checks that each installed grant belongs to the expected ticket or the original inventory.
 - **Runbooks.** Search returns only sections visible to the active role (`requester`, `reviewer`, `operator`) and cites the source section beside each UI step. Excerpts guide the reader and carry no authority to change grants.
 
 ## Run locally
@@ -85,7 +85,7 @@ Open `http://127.0.0.1:8765` in a browser. One session plays all three roles so 
 | `desk → proof https` | Both grants already exist, so the ticket resolves as `no_change`. |
 | `We need stats to collect metrics from press.` | Trigger requester confirmation. Pick `press → stats` to see policy reject the reverse direction. |
 
-`cloudops demo` uses a disposable database. The browser writes history to `outputs/folio.sqlite`. Run `cloudops verify` from the same directory to verify the event chain against the grant table.
+`cloudops demo` uses a disposable database. The browser writes history to `outputs/folio.sqlite`. Run `cloudops verify` from the same directory to compare the change log with the grant table.
 
 ## Optional neural RAG and local model
 
@@ -114,6 +114,6 @@ ruff format --check src scripts tests
 python -m pytest -q
 ```
 
-Tests cover parser disagreements, role-based runbook visibility, competing approvals, simulated write failures, retries, partial rollback, and ledger integrity.
+Tests cover parser disagreements, role-based runbook visibility, competing approvals, simulated write failures, retries, partial rollback, and grant ownership checks.
 
 > **Scope:** Local loopback simulator backed by SQLite with a sample inventory and no cloud credentials or network-device adapters.
