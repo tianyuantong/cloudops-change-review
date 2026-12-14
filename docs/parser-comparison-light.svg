@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 384" width="920" height="384" role="img" aria-label="Parser comparison: Rules-first plus Qwen3-8B reaches 24/24 exact connections with 57 percent fewer model calls and 0 wrong proposals after confirmation gate">
+  <rect width="920" height="384" rx="14" fill="#f7f5ef" stroke="#dfe4de" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="28" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2" fill="#0f5349">REGRESSION BENCHMARK · 32 SYNTHETIC TICKETS</text>
+  <text x="28" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#0f2f2b">Why Rules-First + Qwen3-8B Outperforms Either Alone</text>
+  <text x="892" y="56" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" fill="#546662">Qwen3-8B · offline replay</text>
+  <line x1="28" y1="72" x2="892" y2="72" stroke="#e5eae5" stroke-width="1"/>
+
+  <!-- Left Card: Exact Connections -->
+  <rect x="24" y="86" width="440" height="274" rx="11" fill="#ffffff" stroke="#dfe4de" stroke-width="1"/>
+  <text x="40" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="0.8" fill="#546662">EXACT CONNECTIONS (24 FULL TICKETS)</text>
+  
+  <text x="40" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f3431">Explicit ports</text>
+  <text x="448" y="138" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#1f3431">8/24</text>
+  <text x="40" y="153" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7d79">numeric TCP port only</text>
+  <rect x="40" y="160" width="408" height="9" rx="4.5" fill="#e9eeea"/>
+  <rect x="40" y="160" width="136.0" height="9" rx="4.5" fill="#9fb0ac"/>
+  <text x="40" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f3431">Enhanced rules</text>
+  <text x="448" y="192" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#1f3431">16/24</text>
+  <text x="40" y="207" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7d79">+ service aliases &amp; reverse arrows</text>
+  <rect x="40" y="214" width="408" height="9" rx="4.5" fill="#e9eeea"/>
+  <rect x="40" y="214" width="272.0" height="9" rx="4.5" fill="#5c9188"/>
+  <text x="40" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f3431">Qwen3-8B + checks</text>
+  <text x="448" y="246" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#1f3431">23/24</text>
+  <text x="40" y="261" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7d79">model extraction with catalog checks</text>
+  <rect x="40" y="268" width="408" height="9" rx="4.5" fill="#e9eeea"/>
+  <rect x="40" y="268" width="391.0" height="9" rx="4.5" fill="#2b7a78"/>
+  <text x="40" y="300" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f5349">Rules first → Qwen3-8B</text>
+  <text x="448" y="300" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" fill="#0f5349">24/24</text>
+  <text x="40" y="315" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7d79">deterministic rules, LLM fallback</text>
+  <rect x="40" y="322" width="408" height="9" rx="4.5" fill="#e9eeea"/>
+  <rect x="40" y="322" width="408.0" height="9" rx="4.5" fill="#0f5349"/>
+
+  <!-- Right Top Card: Model Calls Saved -->
+  <rect x="480" y="86" width="416" height="130" rx="11" fill="#ffffff" stroke="#dfe4de" stroke-width="1"/>
+  <text x="498" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="0.8" fill="#546662">MODEL CALLS PER 32-TICKET RUN</text>
+  <rect x="780" y="95" width="98" height="22" rx="11" fill="#e3f1ed"/>
+  <text x="829" y="110" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" fill="#0f5349">-57% calls</text>
+
+  <text x="498" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f3431">Qwen3-8B + checks</text>
+  <text x="878" y="142" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700" fill="#546662">28 calls</text>
+  <rect x="498" y="150" width="380" height="9" rx="4.5" fill="#e9eeea"/>
+  <rect x="498" y="150" width="380" height="9" rx="4.5" fill="#c97a2b"/>
+
+  <text x="498" y="185" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0f5349">Rules first → Qwen3-8B</text>
+  <text x="878" y="185" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700" fill="#0f5349">12 calls</text>
+  <rect x="498" y="193" width="380" height="9" rx="4.5" fill="#e9eeea"/>
+  <rect x="498" y="193" width="162.9" height="9" rx="4.5" fill="#0f5349"/>
+
+  <!-- Right Bottom Card: Confirmation Guardrail -->
+  <rect x="480" y="230" width="416" height="130" rx="11" fill="#ffffff" stroke="#dfe4de" stroke-width="1"/>
+  <text x="498" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="0.8" fill="#546662">WRONG PROPOSALS REACHING REVIEWER</text>
+  <rect x="786" y="239" width="92" height="22" rx="11" fill="#e3f1ed"/>
+  <text x="832" y="254" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" fill="#0f5349">0 leaks</text>
+
+  <rect x="498" y="272" width="182" height="72" rx="9" fill="#fceaea"/>
+  <text x="512" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#c84b4b">Before confirmation gate</text>
+  <text x="512" y="328" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="700" fill="#c84b4b">1</text>
+  <text x="534" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6b7d79">wrong proposal</text>
+
+  <rect x="696" y="272" width="182" height="72" rx="9" fill="#e3f1ed"/>
+  <text x="710" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f5349">With confirmation gate</text>
+  <text x="710" y="328" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="700" fill="#0f5349">0</text>
+  <text x="732" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#0f5349">wrong proposals</text>
+</svg>
