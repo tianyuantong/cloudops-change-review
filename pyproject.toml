@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cloudops-change-review"
+version = "0.1.0"
+description = "Review, simulate and reverse network changes at a fictional print shop."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "httpx>=0.27,<1",
+    "pydantic>=2.9,<3",
+    "pyyaml>=6,<7",
+    "uvicorn>=0.32,<1",
+]
+
+[project.optional-dependencies]
+neural = ["qdrant-client>=1.12,<2", "FlagEmbedding>=1.3,<2", "torch>=2.4", "transformers>=4.44,<6"]
+dev = ["pytest>=8", "ruff>=0.12,<1"]
+
+[project.scripts]
+cloudops = "cloudops_agent.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloudops_agent"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

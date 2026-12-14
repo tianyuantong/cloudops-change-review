@@ -1,0 +1,30 @@
+name: Test and package
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the package and test tools
+        run: python -m pip install '.[dev]'
+      - name: Lint and test
+        run: |
+          ruff check src tests scripts
+          ruff format --check src tests scripts
+          python -m pytest -q
+      - name: Check installed data and web assets outside the source tree
+        run: |
+          cd "$RUNNER_TEMP"
+          cloudops demo
+          cloudops evaluate --by-group
+          cloudops guide rollback --role operator
+          python -c "from cloudops_agent.api import WEB; assert (WEB / 'index.html').is_file()"

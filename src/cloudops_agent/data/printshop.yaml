@@ -1,0 +1,33 @@
+# Service names are fictional inventory keys. The simulator has no network adapter.
+nodes:
+  desk: lobby
+  proof: studio
+  render: studio
+  press: floor
+  vault: archive
+  stats: observatory
+
+services:
+  https: 443
+  ipps: 631
+  postgres: 5432
+  metrics: 9090
+
+# The policy describes what may be requested. Live grants are separate.
+routes:
+  - [desk, proof, https]
+  - [proof, vault, https]
+  - [render, vault, https]
+  - [proof, press, ipps]
+  - [render, press, ipps]
+  - [proof, vault, postgres]
+  - [stats, proof, metrics]
+  - [stats, press, metrics]
+  - [stats, render, metrics]
+  - [vault, proof, https]
+holds:
+  - [render, press, ipps]
+installed:
+  - [desk, proof, https, outbound]
+  - [desk, proof, https, inbound]
+  - [stats, proof, metrics, outbound]

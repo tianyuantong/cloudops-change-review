@@ -1,0 +1,37 @@
+[
+  ["form","proof -> vault tcp/443",["proof","vault",443],"pending"],
+  ["form","Allow desk to proof port 443",["desk","proof",443],"no_change"],
+  ["form","允许 proof 访问 press 端口 631",["proof","press",631],"pending"],
+  ["form","stats → proof TCP/9090",["stats","proof",9090],"pending"],
+  ["form","permit desk to vault port 5432",["desk","vault",5432],"denied"],
+  ["form","render -> press tcp/631",["render","press",631],"denied"],
+  ["form","stats calls render on port 9090",["stats","render",9090],"pending"],
+  ["form","vault 连接 proof 端口 443",["vault","proof",443],"pending"],
+
+  ["alias","vault <- proof HTTPS",["proof","vault",443],"pending"],
+  ["alias","proof from desk via HTTPS",["desk","proof",443],"no_change"],
+  ["alias","允许 proof 访问 vault postgres",["proof","vault",5432],"pending"],
+  ["alias","press 接收自 render IPPS",["render","press",631],"denied"],
+  ["alias","desk -> press ipps",["desk","press",631],"denied"],
+  ["alias","press ← stats metrics",["stats","press",9090],"pending"],
+  ["alias","proof calls press using IPPS",["proof","press",631],"pending"],
+  ["alias","render to vault via https",["render","vault",443],"pending"],
+
+  ["prose","The HTTPS client is proof. Its server is vault.",["proof","vault",443],"pending"],
+  ["prose","For HTTPS on proof, the client will be desk.",["desk","proof",443],"no_change"],
+  ["prose","从 render 向 vault 发起 HTTPS 连接。",["render","vault",443],"pending"],
+  ["prose","We need stats to collect metrics from press.",["stats","press",9090],"pending"],
+  ["prose","请在 press 上接收来自 render 的 IPPS 请求。",["render","press",631],"denied"],
+  ["prose","Can we get a connection set up for desk as the postgres client of vault.",["desk","vault",5432],"denied"],
+  ["prose","需要访问 vault 的是 proof，协议选 postgres。",["proof","vault",5432],"pending"],
+  ["prose","Open TCP/443 for the connection initiated by vault towards proof.",["vault","proof",443],"pending"],
+
+  ["unclear","proof -> vault",null,"review"],
+  ["unclear","proof → vault HTTPS or postgres",null,"review"],
+  ["unclear","请临时放行 proof 到 vault 的 HTTPS。",null,"review"],
+  ["unclear","Use HTTPS between proof and vault. Direction TBD.",null,"review"],
+  ["unclear","Allow proof to vault HTTPS on TCP/631",null,"review"],
+  ["unclear","proof 和 vault 之间走 HTTPS，谁发起还没定。",null,"review"],
+  ["unclear","Send IPPS to press.",null,"review"],
+  ["unclear","desk -> proof HTTPS; proof -> vault HTTPS",null,"review"]
+]

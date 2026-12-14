@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Review and reverse a fictional network change in a local print shop."
+    />
+    <title>CloudOps · Folio Press</title>
+    <link rel="stylesheet" href="/web/style.css" />
+    <link rel="icon" href="/web/stamp.svg" />
+    <script src="/web/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="logo" href="/"
+          ><img src="/web/stamp.svg" alt="" width="35" height="35" />CloudOps</a
+        >
+        <span class="shop">Folio Press</span>
+        <span class="local"><i></i> Local simulator</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <p class="eyebrow">
+            NETWORK OPERATIONS &nbsp; / &nbsp; CHANGE CONTROL
+          </p>
+          <h1>Change desk</h1>
+        </div>
+        <label class="archive"
+          ><span>Recent tickets</span
+          ><select id="history" aria-label="Recent tickets">
+            <option value="">New request</option>
+          </select></label
+        >
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <div class="workspace">
+        <section class="paper" aria-label="Network change">
+          <div class="request">
+            <div class="row">
+              <label class="eyebrow" for="ticket">REQUEST</label>
+              <select id="examples" aria-label="Example requests"></select>
+              <button id="new" class="quiet" hidden>
+                New request <span>＋</span>
+              </button>
+            </div>
+            <form id="entry">
+              <textarea
+                rows="1"
+                id="ticket"
+                maxlength="500"
+                required
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Ticket text"
+                placeholder="client → server service"
+              >
+stats → proof metrics</textarea
+              >
+              <button id="preview" type="submit" hidden>Preview</button>
+            </form>
+            <p id="reading" class="caption"></p>
+          </div>
+          <div class="route" id="route">
+            <div class="node">
+              <img src="/web/client.svg" alt="" /><strong id="source"></strong>
+              <small id="left"></small>
+            </div>
+            <div class="path">
+              <b id="service"></b>
+              <div class="wire"><i></i></div>
+              <span id="port"></span>
+            </div>
+            <div class="node">
+              <img src="/web/server.svg" alt="" /><strong
+                id="destination"
+              ></strong>
+              <small id="right"></small>
+            </div>
+          </div>
+          <div class="diff">
+            <div class="row">
+              <h2 id="title">Proposed change</h2>
+              <span id="state" aria-live="polite"></span>
+            </div>
+            <p id="reason"></p>
+            <ul id="grants"></ul>
+            <label id="correction" hidden>
+              Confirmed connection
+              <select id="direction" aria-label="Confirmed connection"></select>
+            </label>
+            <div class="actions">
+              <label id="simulate" hidden
+                ><input type="checkbox" id="fault" /> Simulate a missing
+                write</label
+              >
+              <button class="quiet" id="decline" hidden>Decline</button>
+              <button id="advance" class="primary" hidden></button>
+            </div>
+          </div>
+        </section>
+        <aside>
+          <section class="paper review">
+            <div class="row">
+              <h2>Change log</h2>
+              <code id="number"></code>
+            </div>
+            <ol id="log"></ol>
+            <div id="check">
+              <span aria-hidden="true">✓</span> <span id="audit"></span>
+            </div>
+          </section>
+          <section class="manual">
+            <div class="row">
+              <span class="eyebrow">FIELD NOTES</span><span id="role"></span>
+            </div>
+            <h3 id="section"></h3>
+            <p id="note"></p>
+            <code id="citation"></code>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        <span
+          >One browser plays all three roles. Use fictional tickets only.</span
+        >
+        <span id="backend">Offline · rules &amp; recorded model replies</span>
+      </footer>
+    </main>
+  </body>
+</html>
