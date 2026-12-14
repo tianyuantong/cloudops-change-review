@@ -4,74 +4,68 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-0f5349?style=flat-square)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f5349?style=flat-square)](LICENSE)
 
-A bilingual (English / Chinese) network change-review workbench combining **rules-first ticket parsing**, **Qwen3-8B prose extraction**, **deterministic dual-side firewall policy checks**, **RBAC-filtered runbook retrieval**, and **verified SQLite rollback**.
+English · [简体中文](README.zh-CN.md)
 
-Modeled on dual-side firewall workflows where every cross-zone connection needs both outbound and inbound grants, the workbench uses a self-contained sample inventory (`Folio Press`) so you can inspect every step offline—including partial grants, read-back verification failures, and hash-chained rollbacks.
+Parse English or Chinese network change tickets, check both sides of a connection against policy, and apply or roll back the diff in SQLite. Rules handle standard tickets; Qwen3-8B only runs on free-form prose.
 
-![Change desk showing an existing outbound grant, one proposed inbound grant, the change log, and the matching reviewer runbook.](docs/change-desk.png)
+The workbench uses a sample print-shop inventory (`Folio Press`) modeled on dual-side firewall reviews, where a cross-zone link needs both an outbound and an inbound grant. For `stats → proof metrics`, the outbound grant already exists, so the reviewer approves only the inbound addition. Rolling back removes that addition and leaves the original outbound grant intact.
 
-> *Example (`stats → proof metrics`): the outbound grant already exists, so the planner proposes only the missing inbound grant. Rolling back removes the inbound addition while preserving the original outbound grant.*
+![The reviewer sees the existing outbound grant, one proposed inbound grant, the change log, and the matching runbook section.](docs/change-desk.png)
 
----
+## Where does a model help?
 
-## Why Rules-First + Qwen3-8B
-
-**Service aliases alone do not justify an LLM.** Adding a deterministic service lookup table and reverse-arrow grammar solves all shorthand and server-first requests without calling a model. The LLM earns its keep on free-form bilingual prose such as *"The HTTPS client is proof. Its server is vault."*
+**Service names alone do not justify a model.** Adding a service lookup table and reverse-arrow grammar solved all eight shorthand and server-first tickets without calling an LLM. The model helped on free-form bilingual sentences like *"The HTTPS client is proof. Its server is vault."*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/parser-comparison-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/parser-comparison-light.svg">
-  <img alt="Benchmark comparing parser strategies across 32 synthetic tickets" src="docs/parser-comparison-light.svg">
+  <img alt="Parser comparison across 32 synthetic tickets" src="docs/parser-comparison-light.svg">
 </picture>
 
-| Parser strategy | Exact connections (24 full) | Matching outcomes (32 total) | Wrong proposals | Model calls |
+| Parser | Exact connections (24 full) | Matching outcomes (32 total) | Wrong proposals | Model calls |
 | --- | ---: | ---: | ---: | ---: |
 | Explicit ports | 8/24 | 16/32 | 0 | 0 |
-| Enhanced rules (service aliases + reverse arrows) | 16/24 | 24/32 | 0 | 0 |
-| Qwen3-8B with catalog checks | 23/24 | 30/32 | 1 | 28 |
-| **Rules first → Qwen3-8B (before confirmation gate)** | **24/24** | **31/32** | **1** | **12** |
-| **Rules first → Qwen3-8B + confirmation gate (default)** | **24/24** | **24/32*** | **0** | **12** |
+| Rules with service names and reverse arrows | 16/24 | 24/32 | 0 | 0 |
+| Qwen3-8B with input checks | 23/24 | 30/32 | 1 | 28 |
+| Rules first, then Qwen3-8B | 24/24 | 31/32 | 1 | 12 |
+| **Rules first + confirmation gate (default)** | **24/24** | **24/32\*** | **0** | **12** |
 
-*\*Eight tickets deliberately omit required details. Under the confirmation gate, all model-only interpretations wait for explicit requester confirmation before entering the approval queue, reducing wrong proposals reaching the reviewer from **1 → 0**.*
+*\*Eight tickets deliberately leave details unresolved. Under the default confirmation gate, all model-only suggestions wait for explicit requester confirmation before entering the reviewer queue, cutting wrong proposals from 1 to 0.*
 
-**How one failure shaped the guardrail:** When a ticket stated that the connection initiator was undecided, the model picked a direction anyway—and because both directions were policy-legal, catalog validation could not catch the hallucinated intent. Holding model-only suggestions for requester confirmation eliminates that failure class while cutting model calls by **57%** (`28 → 12`).
+**One mistake changed the design.** A ticket stated that the initiator was undecided, yet Qwen3-8B still picked a direction. Because both directions were allowed for that service, catalog checks did not catch it. Holding all model-only suggestions for requester confirmation blocks that error while cutting model calls from 28 to 12 (-57%).
 
 ```sh
 cloudops evaluate --by-group
 cloudops evaluate --errors
 ```
 
-[Regression cases](src/cloudops_agent/data/cases.json) · [Full experiment & failure analysis](RESULTS.md) · [Offline model replay](src/cloudops_agent/data/replay.json)
+[Regression cases](src/cloudops_agent/data/cases.json) · [Experiment & failure analysis](RESULTS.md) · [Recorded model replies](src/cloudops_agent/data/replay.json)
 
----
-
-## Architecture & Safety Guarantees
+## How the workflow works
 
 ```mermaid
 flowchart LR
     A["Ticket (EN / ZH)"] --> B{"Rules recognize it?"}
-    B -- "Yes" --> P["Policy + Inventory Check"]
-    B -- "No" --> C["Qwen3-8B Suggest / Ask"]
+    B -- "Yes" --> P["Policy + inventory"]
+    B -- "No" --> C["Qwen3-8B suggest / ask"]
     C -- "Requester confirms" --> P
-    P -- "Missing grants" --> R["Reviewer Queue"]
-    P -- "Denied or already set" --> X["Record Outcome"]
-    R -- "Approve" --> W["Apply & Read Back"]
+    P -- "Missing grants" --> R["Reviewer"]
+    P -- "Denied or already set" --> X["Record outcome"]
+    R -- "Approve" --> W["Apply and read back"]
     R -- "Decline" --> X
-    W -- "Mismatch" --> F["Restore Snapshot"]
+    W -- "Mismatch" --> F["Restore snapshot"]
     W -- "Match" --> V["Verified"]
-    V -- "Optional rollback" --> U["Remove Owned Additions"]
+    V -- "Optional rollback" --> U["Remove owned additions"]
 ```
 
-- **Deterministic policy boundary:** Both parsers share one [service catalog](src/cloudops_agent/data/printshop.yaml). Once a connection is confirmed, the [policy engine](src/cloudops_agent/policy.py) deterministically evaluates direction, temporary holds, and existing grants—the model never writes firewall state directly.
-- **Serialized execution & read-back rollback:** The [ledger](src/cloudops_agent/workflow.py) serializes concurrent writers, recomputes plans against current state (failing stale approvals), and reads back applied grants after every write—automatically restoring the pre-change snapshot on mismatch.
-- **Hash-chained audit trail:** Each event embeds the previous event's digest. `cloudops verify` replays grant ownership from the event chain and cross-checks it against the SQLite grant table to detect inconsistent edits.
-- **Role-scoped runbook retrieval:** Search returns only excerpts visible to the active role (`requester`, `reviewer`, `operator`) and cites the exact section beside each UI step. Runbook excerpts inform decisions; they carry no authority to alter grants.
+- **Interpretation.** Both parsers share one [service catalog](src/cloudops_agent/data/printshop.yaml). Once a connection is confirmed, the [policy](src/cloudops_agent/policy.py) checks direction, holds, and installed grants. The model never writes firewall state directly.
+- **Execution.** The [ledger](src/cloudops_agent/workflow.py) serializes writers and recomputes the plan before applying it, so stale approvals fail. After each write, the operator step reads back installed grants and restores the snapshot on any mismatch.
+- **Evidence.** Each event includes the previous event's digest in its checksum. `cloudops verify` reconstructs grant ownership from the chain and compares it with SQLite to flag inconsistent edits.
+- **Runbooks.** Search returns only sections visible to the active role (`requester`, `reviewer`, `operator`) and cites the source section beside each UI step. Excerpts guide the reader and carry no authority to change grants.
 
----
+## Run locally
 
-## Run Locally
-
-Requires Python 3.11+. The default package bundles the inventory, runbooks, sample tickets, and recorded Qwen3-8B replies so everything runs offline out of the box.
+Requires Python 3.11 or newer. The default package bundles the inventory, runbooks, sample tickets, and recorded Qwen3-8B replies so everything runs offline after installation.
 
 ```sh
 python3 -m venv .venv
@@ -81,39 +75,35 @@ cloudops demo
 cloudops serve
 ```
 
-Open `http://127.0.0.1:8765` in your browser (a single session plays all three roles) and try these five scenarios:
+Open `http://127.0.0.1:8765` in a browser. One session plays all three roles so you can walk through these five cases:
 
-| Scenario ticket | What to test |
+| Try this | What to look for |
 | --- | --- |
-| `stats → proof metrics` | Approve, apply, and roll back—only the new inbound grant is added and later removed. |
-| `proof → vault https` | After approval, enable **Simulate a missing write** to watch read-back fail and restore the snapshot. |
-| `render → press ipps` | Verify that an active temporary hold overrides an otherwise permitted route. |
-| `desk → proof https` | Confirm that tickets with both grants already installed resolve cleanly as `no_change`. |
-| `We need stats to collect metrics from press.` | Trigger the confirmation gate; pick `press → stats` to see policy reject the reverse direction. |
+| `stats → proof metrics` | Approve, apply, and roll back. Only the inbound grant changes. |
+| `proof → vault https` | After approval, select **Simulate a missing write**. Read-back fails and restores the snapshot. |
+| `render → press ipps` | A temporary hold overrides an otherwise permitted route. |
+| `desk → proof https` | Both grants already exist, so the ticket resolves as `no_change`. |
+| `We need stats to collect metrics from press.` | Trigger requester confirmation. Pick `press → stats` to see policy reject the reverse direction. |
 
-`cloudops demo` runs against a disposable database; the web UI persists history to `outputs/folio.sqlite`. Run `cloudops verify` from the same directory to validate the hash chain against installed grants.
+`cloudops demo` uses a disposable database. The browser writes history to `outputs/folio.sqlite`. Run `cloudops verify` from the same directory to verify the event chain against the grant table.
 
----
+## Optional neural RAG and local model
 
-## Optional Neural RAG & Local LLM
-
-Runbook search defaults to offline BM25 ranking:
+Runbook search defaults to offline BM25 keyword ranking:
 
 ```sh
 cloudops guide "rollback" --role operator
 cloudops guide "审批" --role reviewer
 ```
 
-To enable hybrid dense + sparse retrieval with Qdrant and BGE reranking (CPU):
+For CPU hybrid search with Qdrant and BGE reranking:
 
 ```sh
 python -m pip install '.[neural]'
 cloudops guide "rollback" --role operator --neural
 ```
 
-The [neural retriever](src/cloudops_agent/neural.py) applies role filtering before both Qdrant queries, fuses dense and sparse ranks, and reranks candidates in memory. To swap recorded replies for a live OpenAI-compatible local model server, see [RESULTS.md](RESULTS.md#use-a-local-model).
-
----
+The [neural retriever](src/cloudops_agent/neural.py) filters both Qdrant queries by role, combines dense and sparse ranks, and reranks candidates in memory. To use a live OpenAI-compatible local model server instead of recorded replies, see [RESULTS.md](RESULTS.md#use-a-local-model).
 
 ## Development
 
@@ -124,6 +114,6 @@ ruff format --check src scripts tests
 python -m pytest -q
 ```
 
-Tests cover parser disagreements, RBAC runbook visibility, competing approvals, simulated write failures, idempotent retries, partial rollback, and ledger hash verification.
+Tests cover parser disagreements, role-based runbook visibility, competing approvals, simulated write failures, retries, partial rollback, and ledger integrity.
 
-> **Scope:** This repository is a local loopback simulator backed by SQLite with a fictional sample inventory and no cloud credentials or network-device adapters.
+> **Scope:** Local loopback simulator backed by SQLite with a sample inventory and no cloud credentials or network-device adapters.

@@ -3,7 +3,7 @@
 
   <!-- Header -->
   <text x="28" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2" fill="#0f5349">REGRESSION BENCHMARK · 32 SYNTHETIC TICKETS</text>
-  <text x="28" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#0f2f2b">Why Rules-First + Qwen3-8B Outperforms Either Alone</text>
+  <text x="28" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#0f2f2b">Rules-First vs. Model-Only Parsing</text>
   <text x="892" y="56" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" fill="#546662">Qwen3-8B · offline replay</text>
   <line x1="28" y1="72" x2="892" y2="72" stroke="#e5eae5" stroke-width="1"/>
 
