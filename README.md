@@ -4,17 +4,19 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-0f5349?style=flat-square)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f5349?style=flat-square)](LICENSE)
 
-English · [简体中文](README.zh-CN.md)
+English · [简体中文](README.zh-CN.md) · [**Try the interactive demo →**](https://tianyuantong.github.io/demos/cloudops.html)
 
-Parse English or Chinese network change tickets, check both sides of a connection against policy, and apply or roll back the diff in SQLite. Rules handle standard tickets; Qwen3-8B only runs on free-form prose.
+CloudOps simulates firewall changes on your laptop. Submit a ticket in English or Chinese, review the proposed rules, then apply or roll back the change. The demo uses a fictional print shop, Folio Press, and stores all changes in SQLite.
 
-The workbench uses a sample print-shop inventory (`Folio Press`) modeled on dual-side firewall reviews, where a cross-zone link needs both an outbound and an inbound grant. For `stats → proof metrics`, the outbound grant already exists, so the reviewer approves only the inbound addition. Rolling back removes that addition and leaves the original outbound grant intact.
+**Start with `stats → proof metrics`.** The monitoring host `stats` needs to collect metrics from `proof`. The outbound rule already exists on `stats`. Only `proof` needs a new inbound rule. Roll back the change and the original outbound rule stays in place.
 
-![The reviewer sees the existing outbound grant, one proposed inbound grant, the change log, and the matching runbook section.](docs/change-desk.png)
+![The reviewer keeps the outbound rule and adds one inbound rule. The change log and reviewer guide appear on the right.](docs/change-desk.png)
 
-## Where does a model help?
+## Where does the model help?
 
-**Service names alone do not justify a model.** Adding a service lookup table and reverse-arrow grammar solved all eight shorthand and server-first tickets without calling an LLM. The model helped on free-form bilingual sentences like *"The HTTPS client is proof. Its server is vault."*
+In `press ← stats metrics`, the server comes first. A service lookup and a reverse arrow are enough to parse it. Now try `We need stats to collect metrics from press.` The rules miss it, but Qwen3-8B reads it correctly.
+
+An initial check sets aside four of the [32 synthetic tickets](src/cloudops_agent/data/cases.json) for clarification. **Handling another 16 with rules cuts model calls from 28 to 12.** The counts show how many replies each approach needs. The offline comparison uses [recorded replies](src/cloudops_agent/data/replay.json).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/parser-comparison-dark.svg">
@@ -22,50 +24,36 @@ The workbench uses a sample print-shop inventory (`Folio Press`) modeled on dual
   <img alt="Parser comparison across 32 synthetic tickets" src="docs/parser-comparison-light.svg">
 </picture>
 
-| Parser | Exact connections (24 full) | Matching outcomes (32 total) | Wrong proposals | Model calls |
+| Parser | Correct connections | Outcomes matching the reference | Wrong proposals | Model calls |
 | --- | ---: | ---: | ---: | ---: |
-| Explicit ports | 8/24 | 16/32 | 0 | 0 |
-| Rules with service names and reverse arrows | 16/24 | 24/32 | 0 | 0 |
+| Forward direction and port number | 8/24 | 16/32 | 0 | 0 |
+| Add service names and reverse arrows | 16/24 | 24/32 | 0 | 0 |
 | Qwen3-8B with input checks | 23/24 | 30/32 | 1 | 28 |
 | Rules first, then Qwen3-8B | 24/24 | 31/32 | 1 | 12 |
-| **Rules first + confirmation gate (default)** | **24/24** | **24/32\*** | **0** | **12** |
+| Also ask the requester to confirm model suggestions (default) | 24/24 | 24/32 | 0 | 12 |
 
-*\*Eight tickets deliberately leave details unresolved. Under the default confirmation gate, all model-only suggestions wait for explicit requester confirmation before entering the reviewer queue, cutting wrong proposals from 1 to 0.*
+For the 24 complete tickets, the client, server and port must all match. The other eight tickets call for clarification.
 
-**One mistake changed the design.** A ticket stated that the initiator was undecided, yet Qwen3-8B still picked a direction. Because both directions were allowed for that service, catalog checks did not catch it. Holding all model-only suggestions for requester confirmation blocks that error while cutting model calls from 28 to 12 (-57%).
+### Why ask the requester to confirm?
+
+> proof 和 vault 之间走 HTTPS，谁发起还没定。
+>
+> Use HTTPS between proof and vault. We haven't decided which host initiates the connection.
+
+The model guessed `proof → vault`. The [service catalog](src/cloudops_agent/data/printshop.yaml) allows both directions, so a policy check alone cannot tell which one the requester wants.
+
+Asking the requester to confirm model suggestions kept that guess out of the approval queue. It also held back eight clear requests written in prose. **Tickets awaiting input rose from 7 to 16.** Before anyone replies, the uncertain ticket now matches the reference, but eight clear tickets no longer do. That takes the score from 31 to 24.
 
 ```sh
 cloudops evaluate --by-group
 cloudops evaluate --errors
 ```
 
-[Regression cases](src/cloudops_agent/data/cases.json) · [Experiment & failure analysis](RESULTS.md) · [Recorded model replies](src/cloudops_agent/data/replay.json)
+[See the breakdown and the two mistakes](RESULTS.md)
 
-## How the workflow works
+## Try a change and roll it back
 
-```mermaid
-flowchart LR
-    A["Ticket (EN / ZH)"] --> B{"Rules recognize it?"}
-    B -- "Yes" --> P["Policy + inventory"]
-    B -- "No" --> C["Qwen3-8B suggest / ask"]
-    C -- "Requester confirms" --> P
-    P -- "Missing grants" --> R["Reviewer"]
-    P -- "Denied or already set" --> X["Record outcome"]
-    R -- "Approve" --> W["Apply and read back"]
-    R -- "Decline" --> X
-    W -- "Mismatch" --> F["Restore snapshot"]
-    W -- "Match" --> V["Verified"]
-    V -- "Optional rollback" --> U["Remove owned additions"]
-```
-
-- **Interpretation.** Both parsers share one [service catalog](src/cloudops_agent/data/printshop.yaml). Once a connection is confirmed, the [policy](src/cloudops_agent/policy.py) checks direction, holds, and installed grants. The model never writes firewall state directly.
-- **Execution.** The [ledger](src/cloudops_agent/workflow.py) serializes writers and recomputes the plan before applying it, so stale approvals fail. After each write, the operator step reads back installed grants and restores the snapshot on any mismatch.
-- **Grant ownership.** `cloudops verify` replays successful changes and rollbacks, then checks that each installed grant belongs to the expected ticket or the original inventory.
-- **Runbooks.** Search returns only sections visible to the active role (`requester`, `reviewer`, `operator`) and cites the source section beside each UI step. Excerpts guide the reader and carry no authority to change grants.
-
-## Run locally
-
-Requires Python 3.11 or newer. The default package bundles the inventory, runbooks, sample tickets, and recorded Qwen3-8B replies so everything runs offline after installation.
+Run these commands from the project root with Python 3.11 or later.
 
 ```sh
 python3 -m venv .venv
@@ -75,35 +63,53 @@ cloudops demo
 cloudops serve
 ```
 
-Open `http://127.0.0.1:8765` in a browser. One session plays all three roles so you can walk through these five cases:
+`cloudops demo` applies and rolls back a change in a temporary database. `cloudops serve` starts the web app. Open `http://127.0.0.1:8765` in your browser. Follow the prompts to submit, approve and apply the first ticket. Then select **Roll back**.
 
-| Try this | What to look for |
+**By default, the app uses only rules for tickets you write yourself.** The offline demo can replay recorded Qwen3-8B replies for exact sample tickets. To try the model on your own sentences, [connect a local model](RESULTS.md#use-a-local-model).
+
+| Try another ticket | What to look for |
 | --- | --- |
-| `stats → proof metrics` | Approve, apply, and roll back. Only the inbound grant changes. |
-| `proof → vault https` | After approval, select **Simulate a missing write**. Read-back fails and restores the snapshot. |
-| `render → press ipps` | A temporary hold overrides an otherwise permitted route. |
-| `desk → proof https` | Both grants already exist, so the ticket resolves as `no_change`. |
-| `We need stats to collect metrics from press.` | Trigger requester confirmation. Pick `press → stats` to see policy reject the reverse direction. |
+| `proof → vault https` | After approval, select **Simulate a missing write**. The app detects the missing rule and restores the original rules. |
+| `render → press ipps` | The print team has temporarily paused an otherwise permitted connection. |
+| `desk → proof https` | Both sides already allow the connection. Nothing changes. |
+| `We need stats to collect metrics from press.` | Submit the ticket and confirm the reverse direction, `press → stats`. See why the policy rejects it. |
 
-`cloudops demo` uses a disposable database. The browser writes history to `outputs/folio.sqlite`. Run `cloudops verify` from the same directory to compare the change log with the grant table.
+## From request to rollback
 
-## Optional neural RAG and local model
+```mermaid
+flowchart TD
+    A["Submit ticket"] --> B{"Parsing result"}
+    B -->|Rule match| P["Check policy and existing rules"]
+    B -->|Model suggestion| C["Requester confirms direction"] --> P
+    B -->|Missing details| D["Ask for clarification"]
+    P -->|Allowed but incomplete| R["Review proposed rules"]
+    P -->|Denied or already allowed| X["Record outcome"]
+    R -->|Decline| X
+    R -->|Approve| W["Apply and read back rules"]
+    W -->|Mismatch| F["Restore original rules"]
+    W -->|Match| V["Change verified"]
+    V -->|Roll back| U["Remove only this ticket's additions"]
+```
 
-Runbook search defaults to offline BM25 keyword ranking:
+The [policy](src/cloudops_agent/policy.py) determines which rules are missing and whether the connection is allowed. The [operator step](src/cloudops_agent/workflow.py) checks again before writing. If another ticket changed the plan during review, the app stops and asks for a fresh ticket.
+
+The web app saves history in `outputs/folio.sqlite`. Run `cloudops verify` from the same directory to replay changes and rollbacks. It checks each rule against the original inventory or the ticket that added it.
+
+## Search the runbooks
+
+The web app shows guidance for the current role. The command line also defaults to keyword search and returns only sections that role can read.
 
 ```sh
 cloudops guide "rollback" --role operator
 cloudops guide "审批" --role reviewer
 ```
 
-For CPU hybrid search with Qdrant and BGE reranking:
+To compare keyword search with hybrid search, try the [optional command-line retriever](src/cloudops_agent/neural.py). It combines keyword and vector matches from Qdrant and uses BGE to rerank them.
 
 ```sh
 python -m pip install '.[neural]'
 cloudops guide "rollback" --role operator --neural
 ```
-
-The [neural retriever](src/cloudops_agent/neural.py) filters both Qdrant queries by role, combines dense and sparse ranks, and reranks candidates in memory. To use a live OpenAI-compatible local model server instead of recorded replies, see [RESULTS.md](RESULTS.md#use-a-local-model).
 
 ## Development
 
@@ -113,7 +119,3 @@ ruff check src scripts tests
 ruff format --check src scripts tests
 python -m pytest -q
 ```
-
-Tests cover parser disagreements, role-based runbook visibility, competing approvals, simulated write failures, retries, partial rollback, and grant ownership checks.
-
-> **Scope:** Local loopback simulator backed by SQLite with a sample inventory and no cloud credentials or network-device adapters.
