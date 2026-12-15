@@ -230,7 +230,7 @@ async function refresh(record) {
     );
   }
   $("history").value = record.id || "";
-  $("audit").textContent = "Grants match the change log";
+  $("audit").textContent = saved ? "Saved locally" : "Preview only";
   $("role").textContent = role;
   $("section").textContent = notes[0].section;
   $("note").textContent = notes[0].content.split("\n").slice(1).join(" ");

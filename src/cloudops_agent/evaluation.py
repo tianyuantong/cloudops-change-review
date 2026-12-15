@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import get_args
 
 from .catalog import CATALOG, DATA, Flow
-from .parsers import Mode, Predict, mapping_only, parse, prompt_key
+from .parsers import Mode, Predict, mapping_only, parse_with_source, prompt_key
 from .policy import Decision, plan
 from .workflow import checked_plan
 
@@ -73,19 +73,11 @@ class Observation:
 def compare(predict: Predict) -> list[Observation]:
     """Cache across modes so both see the identical response to each prompt."""
     cached = lru_cache(maxsize=128)(predict)
-    calls = 0
-
-    def counted(ticket: str) -> str:
-        nonlocal calls
-        calls += 1
-        return cached(ticket)
-
     observations = []
     for case in cases():
         for mode in get_args(Mode):
-            before = calls
-            flow = parse(case.ticket, mode, counted)
-            observations.append(Observation(mode, case, flow, plan(flow).decision, calls > before))
+            flow, used_model = parse_with_source(case.ticket, mode, cached)
+            observations.append(Observation(mode, case, flow, plan(flow).decision, used_model))
     return observations
 
 
@@ -137,7 +129,7 @@ def workflow_report(rows: list[Observation]) -> str:
             row.mode,
             row.case,
             row.parsed,
-            checked_plan(row.case.ticket, row.parsed, CATALOG.installed).decision,
+            checked_plan(row.parsed, row.used_model, CATALOG.installed).decision,
             row.used_model,
         )
         for row in hybrid

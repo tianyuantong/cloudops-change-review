@@ -14,9 +14,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .catalog import CATALOG, DATA, Flow
 from .evaluation import cases, replay
 from .models import RetrievedChunk, Role
-from .parsers import InvalidReply, Mode, Predict, parse
+from .parsers import InvalidReply, Mode, Predict
 from .retrieval import LexicalRBACRetriever, load_runbook_chunks
-from .workflow import Action, Change, Conflict, IntegrityError, Ledger, checked_plan
+from .workflow import Action, Change, Conflict, IntegrityError, Ledger
 
 WEB = Path(__file__).parent / "web"
 
@@ -110,8 +110,7 @@ def create_app(path: Path, predict: Predict | None = None) -> FastAPI:
     @app.post("/api/preview")
     def preview(ticket: Ticket, role: DemoActor) -> dict:
         mode, provider = source(ticket.text)
-        flow = parse(ticket.text, mode, provider)
-        proposal = checked_plan(ticket.text, flow, ledger.inventory().keys())
+        proposal = ledger.preview(ticket.text, mode, provider)
         return {"proposal": proposal, "parser": mode}
 
     @app.post("/api/changes", status_code=201)

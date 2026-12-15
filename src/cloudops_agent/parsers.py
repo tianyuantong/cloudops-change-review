@@ -58,7 +58,7 @@ def _rules(text: str, *, aliases: bool, reverse: bool = True) -> Flow | None:
         if match:
             service = match.groupdict().get("service")
             port = CATALOG.services[service] if service else int(match.groups()[-1])
-            if port not in CATALOG.services.values():
+            if match["src"] == match["dst"] or port not in CATALOG.services.values():
                 return None
             return Flow(source=match["src"], destination=match["dst"], port=port)
     return None
@@ -69,16 +69,14 @@ def mapping_only(ticket: str) -> Flow | None:
     text = ticket.strip().lower().rstrip("。.")
     if not text or REVIEW.search(text):
         return None
-    flow = _rules(text, aliases=True, reverse=False)
-    return flow if flow and _supported(text, flow) else None
+    return _rules(text, aliases=True, reverse=False)
 
 
-def _supported(text: str, flow: Flow) -> bool:
+def _supported(text: str, flow: Flow, literal: Flow | None) -> bool:
     """Check both names, the service and any direction the grammar can resolve."""
     names = re.findall(NOUN, text)
     if not CATALOG.valid(flow) or sorted(names) != sorted([flow.source, flow.destination]):
         return False
-    literal = _rules(text, aliases=True)
     if literal is not None and literal != flow:
         return False
     services = [CATALOG.services[name] for name in re.findall(SERVICE, text)]
@@ -89,25 +87,28 @@ def _supported(text: str, flow: Flow) -> bool:
 
 
 def parse(ticket: str, mode: Mode = "enhanced", predict: Predict | None = None) -> Flow | None:
+    return parse_with_source(ticket, mode, predict)[0]
+
+
+def parse_with_source(ticket: str, mode: Mode, predict: Predict | None) -> tuple[Flow | None, bool]:
+    """Return the connection and whether we consulted the model."""
     text = ticket.strip().lower().rstrip("。.")
     if mode not in ("explicit", "enhanced", "model", "hybrid"):
         raise ValueError("Unknown parser")
     if not text or REVIEW.search(text):
-        return None
-    if mode != "model":
-        flow = _rules(text, aliases=mode != "explicit", reverse=mode != "explicit")
-        if flow is not None:
-            return flow if _supported(text, flow) else None
-        if mode != "hybrid":
-            return None
+        return None, False
+    aliases = mode != "explicit"
+    literal = _rules(text, aliases=aliases, reverse=aliases)
+    if mode in ("explicit", "enhanced") or (mode == "hybrid" and literal is not None):
+        return literal, False
     if predict is None:
         raise ValueError("Model parser requires an explicit provider")
     raw = predict(ticket)
     try:
         flow = Flow.model_validate_json(raw)
     except ValidationError:
-        return None
-    return flow if _supported(text, flow) else None
+        return None, True
+    return (flow if _supported(text, flow, literal) else None), True
 
 
 class InvalidReply(Exception):

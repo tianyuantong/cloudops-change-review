@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from .catalog import CATALOG, Flow
 from .models import Role
-from .parsers import Mode, Predict, parse
+from .parsers import Mode, Predict, parse_with_source
 from .policy import Plan, plan
 
 Action = Literal["approve", "decline", "apply", "rollback"]
@@ -169,9 +169,9 @@ def _rollback(db: sqlite3.Connection, change: Change) -> None:
     )
 
 
-def checked_plan(ticket: str, flow: Flow | None, installed: Set[str]) -> Plan:
+def checked_plan(flow: Flow | None, used_model: bool, installed: Set[str]) -> Plan:
     """A model-only interpretation can be shown, but cannot enter the approval queue."""
-    if flow is not None and flow != parse(ticket, "enhanced"):
+    if flow is not None and used_model:
         return Plan(
             flow=flow,
             decision="review",
@@ -195,6 +195,7 @@ class Ledger:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self._preview = None  # Reuse only the last preview, never its inventory or decision.
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -217,10 +218,7 @@ class Ledger:
     def _session(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
-            _audit(db)
             yield db
-            if write:
-                _audit(db)
 
     def inventory(self) -> dict[str, str]:
         with self._session() as db:
@@ -238,6 +236,11 @@ class Ledger:
                 ORDER BY seq DESC LIMIT 20""")
             return [{"id": key, "status": json.loads(raw)["status"]} for key, raw in rows]
 
+    def preview(self, ticket: str, mode: Mode, predict: Predict | None) -> Plan:
+        flow, used_model = parse_with_source(ticket, mode, predict)
+        self._preview = (ticket, mode, predict), (flow, used_model)
+        return checked_plan(flow, used_model, self.inventory().keys())
+
     def submit(
         self, role: Role, ticket: str, mode: Mode = "enhanced", predict: Predict | None = None
     ) -> Change:
@@ -245,9 +248,13 @@ class Ledger:
             raise PermissionError("A requester must submit the ticket.")
         if not ticket.strip() or len(ticket) > 500:
             raise ValueError("Use 1 to 500 characters.")
-        flow = parse(ticket, mode, predict)
+        preview, self._preview = self._preview, None
+        if preview and preview[0] == (ticket, mode, predict):
+            flow, used_model = preview[1]
+        else:
+            flow, used_model = parse_with_source(ticket, mode, predict)
         with self._session(write=True) as db:
-            proposal = checked_plan(ticket, flow, _inventory(db).keys())
+            proposal = checked_plan(flow, used_model, _inventory(db).keys())
             change_id = uuid4().hex
             _append(
                 db,
@@ -300,6 +307,8 @@ class Ledger:
         if role != required:
             raise PermissionError(f"Only the {required} can perform this action.")
         with self._session(write=True) as db:
+            if action in ("apply", "rollback"):
+                _audit(db)
             change = _read(db, change_id)
             if change.events[-1].action == action:
                 return change
